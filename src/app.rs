@@ -3,10 +3,10 @@
 use std::collections::HashMap;
 
 use cosmic::{
-    Application, ApplicationExt, Element,
     app::{self, Core},
-    iced::{Event, Subscription, keyboard::Event as KeyEvent},
+    iced::{keyboard::Event as KeyEvent, Event, Subscription},
     widget::{self, calendar::CalendarModel, segmented_button::Entity},
+    Application, ApplicationExt, Element,
 };
 
 mod context;
@@ -25,7 +25,7 @@ use crate::{
     features::{
         accounts,
         favorites::{self, FavoritesMarker},
-        lists::{List, content},
+        lists::{content, List},
         reminders::reminder,
         tasks::{self, details},
         trash::{self, TrashMarker},
@@ -55,7 +55,7 @@ impl Application for AppModel {
         AppModel::init(core, flags)
     }
 
-    fn context_drawer(&self) -> Option<app::context_drawer::ContextDrawer<'_, Self::Message>> {
+    fn context_drawer(&self) -> app::context_drawer::ContextDrawer<'_, Self::Message> {
         let mut drawer = match self.context_page {
             ContextPage::About => app::context_drawer::about(
                 &self.about,
@@ -80,7 +80,7 @@ impl Application for AppModel {
             .title(self.context_page.title()),
         };
         drawer.content = widget::toaster(&self.toasts, drawer.content);
-        Some(drawer)
+        drawer
     }
 
     fn dialog(&self) -> Option<Element<'_, Message>> {
@@ -187,7 +187,7 @@ impl Application for AppModel {
             return self.update(Message::Accounts(accounts::AccountsAction::CloseAccounts));
         }
 
-        self.core.window.show_context = false;
+        self.core.set_show_context(false);
 
         app::Task::none()
     }
@@ -279,7 +279,7 @@ impl Application for AppModel {
             self.content.view(self.search.query()).map(Message::Content)
         };
 
-        if self.core.window.show_context {
+        if self.core.show_context() {
             content
         } else {
             widget::toaster(&self.toasts, content)
@@ -385,7 +385,7 @@ impl AppModel {
                                     )
                                     .map(cosmic::Action::App),
                             ];
-                            if self.core.window.show_context
+                            if self.core.show_context()
                                 && self.context_page == ContextPage::TaskDetails
                             {
                                 tasks.push(cosmic::task::message(Message::ToggleContextPage(
@@ -405,7 +405,7 @@ impl AppModel {
                                 vec![cosmic::task::message(Message::Content(
                                     content::Message::OpenTaskDeletionDialog(key),
                                 ))];
-                            if self.core.window.show_context
+                            if self.core.show_context()
                                 && self.context_page == ContextPage::TaskDetails
                             {
                                 tasks.push(cosmic::task::message(Message::ToggleContextPage(
@@ -615,14 +615,14 @@ impl AppModel {
                 }
             }
             Message::ToggleContextDrawer => {
-                self.core.window.show_context = !self.core.window.show_context;
+                self.core.toggle_show_context();
             }
             Message::ToggleContextPage(page) => {
                 if self.context_page == page {
-                    self.core.window.show_context = !self.core.window.show_context;
+                    self.core.toggle_show_context();
                 } else {
                     self.context_page = page;
-                    self.core.window.show_context = true;
+                    self.core.set_show_context(true);
                 }
             }
             Message::UpdateConfig(config) => {

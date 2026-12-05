@@ -72,8 +72,5 @@ features = [
     "wayland",
 ]
 
-# [patch."https://github.com/pop-os/libcosmic.git"]
-# libcosmic = { path = "../../edfloreshz-ext/libcosmic" }
-#
-# [patch."https://github.com/cosmic-ext-orbit/cosmic-ext-accounts"]
-# accounts = { path = "../cosmic-ext-accounts" }
+[patch."https://github.com/pop-os/libcosmic.git"]
+libcosmic = { git = "https://github.com/cosmic-ext-orbit/libcosmic.git", rev = "efe6d5f901178d43716c25eb79138fb607905e9d" }

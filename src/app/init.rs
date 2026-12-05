@@ -74,8 +74,6 @@ impl AppModel {
             tasks.push(app.set_window_title(fl!("tasks"), id));
         }
 
-        app.core.nav_bar_toggle_condensed();
-
         if app.config.show_trash {
             app.show_trash_nav_item();
         }

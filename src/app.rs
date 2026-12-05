@@ -55,32 +55,19 @@ impl Application for AppModel {
         AppModel::init(core, flags)
     }
 
-    fn context_drawer(&self) -> Option<app::context_drawer::ContextDrawer<'_, Self::Message>> {
-        let mut drawer = match self.context_page {
-            ContextPage::About => app::context_drawer::about(
-                &self.about,
-                |url| Message::Open(url.to_string()),
-                Message::ToggleContextDrawer,
-            )
-            .title(self.context_page.title()),
-            ContextPage::Settings => app::context_drawer::context_drawer(
-                crate::features::settings::views::settings(self),
-                Message::ToggleContextDrawer,
-            )
-            .title(self.context_page.title()),
-            ContextPage::TaskDetails => app::context_drawer::context_drawer(
-                self.details.view().map(Message::Details),
-                Message::ToggleContextDrawer,
-            )
-            .title(self.context_page.title()),
-            ContextPage::Accounts => app::context_drawer::context_drawer(
-                accounts::views::page(self),
-                Message::ToggleContextDrawer,
-            )
-            .title(self.context_page.title()),
+    fn context_drawer(&self) -> cosmic::widget::ContextDrawer<'_, Self::Message> {
+        let content = match self.context_page {
+            ContextPage::About => widget::about(&self.about, |url| Message::Open(url.to_string())),
+            ContextPage::Settings => crate::features::settings::views::settings(self),
+            ContextPage::TaskDetails => self.details.view().map(Message::Details),
+            ContextPage::Accounts => accounts::views::page(self),
         };
-        drawer.content = widget::toaster(&self.toasts, drawer.content);
-        Some(drawer)
+
+        widget::context_drawer(
+            widget::toaster(&self.toasts, content),
+            Message::ToggleContextDrawer,
+        )
+        .title(self.context_page.title())
     }
 
     fn dialog(&self) -> Option<Element<'_, Message>> {
@@ -187,7 +174,7 @@ impl Application for AppModel {
             return self.update(Message::Accounts(accounts::AccountsAction::CloseAccounts));
         }
 
-        self.core.window.show_context = false;
+        self.core.set_show_context(false);
 
         app::Task::none()
     }
@@ -201,7 +188,7 @@ impl Application for AppModel {
                 self.collapsed_accounts.insert(id);
             }
             if self.core.is_condensed() {
-                self.core.nav_bar_toggle_condensed();
+                self.core.nav_bar_toggle();
             }
             self.refresh_sidebar();
             return app::Task::none();
@@ -279,7 +266,7 @@ impl Application for AppModel {
             self.content.view(self.search.query()).map(Message::Content)
         };
 
-        if self.core.window.show_context {
+        if self.core.show_context() {
             content
         } else {
             widget::toaster(&self.toasts, content)
@@ -385,7 +372,7 @@ impl AppModel {
                                     )
                                     .map(cosmic::Action::App),
                             ];
-                            if self.core.window.show_context
+                            if self.core.show_context()
                                 && self.context_page == ContextPage::TaskDetails
                             {
                                 tasks.push(cosmic::task::message(Message::ToggleContextPage(
@@ -405,7 +392,7 @@ impl AppModel {
                                 vec![cosmic::task::message(Message::Content(
                                     content::Message::OpenTaskDeletionDialog(key),
                                 ))];
-                            if self.core.window.show_context
+                            if self.core.show_context()
                                 && self.context_page == ContextPage::TaskDetails
                             {
                                 tasks.push(cosmic::task::message(Message::ToggleContextPage(
@@ -615,14 +602,14 @@ impl AppModel {
                 }
             }
             Message::ToggleContextDrawer => {
-                self.core.window.show_context = !self.core.window.show_context;
+                self.core.toggle_show_context();
             }
             Message::ToggleContextPage(page) => {
                 if self.context_page == page {
-                    self.core.window.show_context = !self.core.window.show_context;
+                    self.core.toggle_show_context();
                 } else {
                     self.context_page = page;
-                    self.core.window.show_context = true;
+                    self.core.set_show_context(true);
                 }
             }
             Message::UpdateConfig(config) => {

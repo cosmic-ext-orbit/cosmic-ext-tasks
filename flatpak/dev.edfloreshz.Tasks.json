@@ -9,7 +9,7 @@
   "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
   "command": "tasks",
   "finish-args": [
-    "--share=ipc",
+    "--share-if=ipc:!has-wayland",
     "--share=network",
     "--socket=wayland",
     "--socket=fallback-x11",
